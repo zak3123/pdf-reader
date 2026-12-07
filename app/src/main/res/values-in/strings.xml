@@ -82,4 +82,6 @@
     <string name="document_relocated">Akses dokumen dipulihkan.</string>
     <string name="file_size">Ukuran %1$s</string>
     <string name="total_pages">Halaman %1$d</string>
+    <string name="open_document">Buka dokumen</string>
+    <string name="reader_tagline">Cepat, privat, dan offline</string>
 </resources>

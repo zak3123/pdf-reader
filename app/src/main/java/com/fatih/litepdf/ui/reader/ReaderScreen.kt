@@ -160,7 +160,7 @@ fun ReaderScreen(
     }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val usePermanentNavigation = maxWidth >= 900.dp
+        val usePermanentNavigation = maxWidth >= 840.dp
         val navigationPanel: @Composable () -> Unit = {
             ReaderNavigationPanel(
                 state = state,
@@ -196,6 +196,7 @@ fun ReaderScreen(
                     pageRotation = pageRotation,
                     transformState = transformState,
                     showNavigationButton = false,
+                    showDesktopControls = true,
                     onBack = onBack,
                     onToggleToolbar = onToggleToolbar,
                     onOpenNavigation = {},
@@ -203,6 +204,10 @@ fun ReaderScreen(
                     onBookmarkCurrentPage = onBookmarkCurrentPage,
                     onJumpToPage = jumpToPage,
                     onRenderPage = onRenderPage,
+                    onZoomIn = zoomIn,
+                    onZoomOut = zoomOut,
+                    onFitWidth = fitWidth,
+                    onRotate = rotate,
                     onDoubleTapZoom = {
                         scale = if (scale == 1f) 2f else 1f
                         offset = Offset.Zero
@@ -225,6 +230,7 @@ fun ReaderScreen(
                     pageRotation = pageRotation,
                     transformState = transformState,
                     showNavigationButton = true,
+                    showDesktopControls = false,
                     onBack = onBack,
                     onToggleToolbar = onToggleToolbar,
                     onOpenNavigation = { scope.launch { drawerState.open() } },
@@ -232,6 +238,10 @@ fun ReaderScreen(
                     onBookmarkCurrentPage = onBookmarkCurrentPage,
                     onJumpToPage = jumpToPage,
                     onRenderPage = onRenderPage,
+                    onZoomIn = zoomIn,
+                    onZoomOut = zoomOut,
+                    onFitWidth = fitWidth,
+                    onRotate = rotate,
                     onDoubleTapZoom = {
                         scale = if (scale == 1f) 2f else 1f
                         offset = Offset.Zero
@@ -266,6 +276,7 @@ private fun ReaderScaffold(
     pageRotation: Int,
     transformState: androidx.compose.foundation.gestures.TransformableState,
     showNavigationButton: Boolean,
+    showDesktopControls: Boolean,
     onBack: () -> Unit,
     onToggleToolbar: () -> Unit,
     onOpenNavigation: () -> Unit,
@@ -273,6 +284,10 @@ private fun ReaderScaffold(
     onBookmarkCurrentPage: () -> Unit,
     onJumpToPage: (Int) -> Unit,
     onRenderPage: (Int, Int) -> Unit,
+    onZoomIn: () -> Unit,
+    onZoomOut: () -> Unit,
+    onFitWidth: () -> Unit,
+    onRotate: () -> Unit,
     onDoubleTapZoom: () -> Unit
 ) {
     Scaffold(
@@ -293,6 +308,20 @@ private fun ReaderScaffold(
                         }
                     },
                     actions = {
+                        if (showDesktopControls) {
+                            IconButton(onClick = onZoomOut, enabled = scale > 1f) {
+                                Icon(Icons.Default.ZoomOut, contentDescription = stringResource(R.string.zoom_out))
+                            }
+                            IconButton(onClick = onZoomIn, enabled = scale < 4f) {
+                                Icon(Icons.Default.ZoomIn, contentDescription = stringResource(R.string.zoom_in))
+                            }
+                            IconButton(onClick = onFitWidth) {
+                                Icon(Icons.Default.ZoomOutMap, contentDescription = stringResource(R.string.fit_width))
+                            }
+                            IconButton(onClick = onRotate) {
+                                Icon(Icons.Default.Rotate90DegreesCw, contentDescription = stringResource(R.string.rotate_page))
+                            }
+                        }
                         IconButton(onClick = onShowJumpDialog) {
                             Icon(Icons.Default.FormatListNumbered, contentDescription = stringResource(R.string.jump_to_page))
                         }
@@ -378,7 +407,7 @@ private fun ReaderDocumentArea(
 ) {
     Box(
         modifier = modifier
-            .background(MaterialTheme.colorScheme.background)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
             .pointerInput(Unit) {
                 detectTapGestures(
                     onTap = { onToggleToolbar() },
@@ -465,7 +494,7 @@ private fun ReaderNavigationPanel(
     onRotate: () -> Unit
 ) {
     val panelModifier = Modifier
-        .width(320.dp)
+        .width(288.dp)
         .fillMaxHeight()
     val content: @Composable () -> Unit = {
         LazyColumn(
@@ -685,7 +714,7 @@ private fun ReaderNavigationPanel(
                 ListItem(
                     modifier = Modifier.clickable { onJumpToPage(pageIndex) },
                     leadingContent = {
-                        Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null)
+                        PageMiniPreview(state.pageStates[pageIndex])
                     },
                     headlineContent = {
                         Text(stringResource(R.string.page_position_unknown_total, pageIndex + 1))
@@ -757,30 +786,67 @@ private fun PdfPageItem(
     onRenderPage: (Int, Int) -> Unit
 ) {
     val density = LocalDensity.current
-    val targetWidthPx = with(density) { 760.dp.roundToPx() }
-    LaunchedEffect(pageIndex, targetWidthPx) {
-        onRenderPage(pageIndex, targetWidthPx)
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val targetWidthPx = with(density) { maxWidth.roundToPx() }
+        LaunchedEffect(pageIndex, targetWidthPx) {
+            onRenderPage(pageIndex, targetWidthPx)
+        }
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(0.72f),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 2.dp,
+            shadowElevation = 4.dp
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                when (renderState) {
+                    is PageRenderState.Ready -> {
+                        Image(
+                            bitmap = renderState.bitmap.asImageBitmap(),
+                            contentDescription = stringResource(R.string.page_position_unknown_total, pageIndex + 1),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .graphicsLayer { rotationZ = pageRotation.toFloat() },
+                            contentScale = ContentScale.FillWidth
+                        )
+                    }
+                    is PageRenderState.Failed -> ErrorMessage(stringResource(R.string.page_render_failed))
+                    PageRenderState.Loading, null -> LoadingMessage(stringResource(R.string.rendering_page))
+                }
+            }
+        }
     }
-    Box(
+}
+
+@Composable
+private fun PageMiniPreview(renderState: PageRenderState?) {
+    Surface(
         modifier = Modifier
-            .fillMaxWidth()
-            .aspectRatio(0.72f)
-            .background(MaterialTheme.colorScheme.surfaceVariant),
-        contentAlignment = Alignment.Center
+            .width(38.dp)
+            .aspectRatio(0.72f),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        tonalElevation = 1.dp
     ) {
-        when (renderState) {
-            is PageRenderState.Ready -> {
-                Image(
+        Box(contentAlignment = Alignment.Center) {
+            when (renderState) {
+                is PageRenderState.Ready -> Image(
                     bitmap = renderState.bitmap.asImageBitmap(),
-                    contentDescription = stringResource(R.string.page_position_unknown_total, pageIndex + 1),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .graphicsLayer { rotationZ = pageRotation.toFloat() },
-                    contentScale = ContentScale.FillWidth
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+                PageRenderState.Loading -> CircularProgressIndicator(
+                    modifier = Modifier.size(12.dp),
+                    strokeWidth = 1.5.dp
+                )
+                else -> Icon(
+                    Icons.AutoMirrored.Filled.MenuBook,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            is PageRenderState.Failed -> ErrorMessage(stringResource(R.string.page_render_failed))
-            PageRenderState.Loading, null -> LoadingMessage(stringResource(R.string.rendering_page))
         }
     }
 }

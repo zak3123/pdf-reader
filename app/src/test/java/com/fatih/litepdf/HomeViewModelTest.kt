@@ -40,14 +40,14 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun successfulOpenEmitsDocumentId() = runTest(dispatcher) {
+    fun successfulOpenEmitsDocument() = runTest(dispatcher) {
         val repository = FakeRepository()
         val viewModel = com.fatih.litepdf.ui.home.HomeViewModel(repository)
 
         viewModel.openedDocuments.test {
             viewModel.openUri(Uri.parse("content://example/test.pdf"))
             advanceUntilIdle()
-            assertEquals("doc", awaitItem())
+            assertEquals("doc", awaitItem().id)
             cancelAndIgnoreRemainingEvents()
         }
     }

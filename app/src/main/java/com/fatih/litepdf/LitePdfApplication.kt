@@ -10,6 +10,7 @@ import com.fatih.litepdf.domain.repository.SettingsRepository
 import com.fatih.litepdf.pdf.AndroidPdfEngine
 import com.fatih.litepdf.pdf.PdfBitmapCache
 import com.fatih.litepdf.pdf.PdfBoxTextSearchEngine
+import com.fatih.litepdf.office.TextDocumentEngine
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 
 class LitePdfApplication : Application() {
@@ -35,7 +36,7 @@ class AppContainer(application: Application) {
     val bitmapCache = PdfBitmapCache()
     val pdfEngine = AndroidPdfEngine(application.contentResolver)
     val textSearchEngine = PdfBoxTextSearchEngine(application.contentResolver)
-    val textDocumentEngine = office.TextDocumentEngine(application.contentResolver)
+    val textDocumentEngine = TextDocumentEngine(application.contentResolver)
     val documentRepository: DocumentRepository = RoomDocumentRepository(
         contentResolver = application.contentResolver,
         recentDao = database.recentDocumentDao(),
@@ -43,4 +44,4 @@ class AppContainer(application: Application) {
         pdfEngine = pdfEngine
     )
     val settingsRepository: SettingsRepository = SettingsDataStore(application)
-}",
+}

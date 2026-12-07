@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.fatih.litepdf.domain.repository.DocumentRepository
 import com.fatih.litepdf.domain.repository.OpenDocumentResult
 import com.fatih.litepdf.domain.repository.OpenFailureReason
+import com.fatih.litepdf.domain.model.RecentDocument
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -20,7 +21,7 @@ class HomeViewModel(
     private val repository: DocumentRepository
 ) : ViewModel() {
     private val transientState = MutableStateFlow(HomeUiState())
-    private val openEvents = Channel<String>(Channel.BUFFERED)
+    private val openEvents = Channel<RecentDocument>(Channel.BUFFERED)
     val openedDocuments = openEvents.receiveAsFlow()
 
     val uiState: StateFlow<HomeUiState> = combine(
@@ -40,7 +41,7 @@ class HomeViewModel(
                         pendingRelocateDocumentId = null,
                         openError = null
                     )
-                    openEvents.send(result.document.id)
+                    openEvents.send(result.document)
                 }
                 is OpenDocumentResult.Failure -> {
                     transientState.value = transientState.value.copy(
@@ -59,7 +60,7 @@ class HomeViewModel(
             when (val result = repository.reopenDocument(documentId)) {
                 is OpenDocumentResult.Success -> {
                     transientState.value = transientState.value.copy(isOpening = false)
-                    openEvents.send(result.document.id)
+                    openEvents.send(result.document)
                 }
                 is OpenDocumentResult.Failure -> {
                     transientState.value = transientState.value.copy(

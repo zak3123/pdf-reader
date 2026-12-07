@@ -1,6 +1,6 @@
-package com.fatih.litepdf.navigation
+package com.fatih.litepdf
 
-object Routes {
+internal object LegacyRoutes {
     const val Home = "home"
     const val Settings = "settings"
     const val About = "about"

@@ -8,5 +8,6 @@ data class RecentDocument(
     val lastViewedPage: Int,
     val pageCount: Int?,
     val sizeBytes: Long?,
-    val lastKnownModified: Long?
+    val lastKnownModified: Long?,
+    val kind: DocumentKind = DocumentKind.PDF
 )

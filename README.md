@@ -13,6 +13,9 @@ The app is inspired by fast, minimal PDF readers, but it is an original Android 
 - Pinch-to-zoom, double-tap zoom, and panning while zoomed.
 - Previous, next, and jump-to-page controls with validation.
 - Phone/tablet adaptive navigation: drawer on phones and a persistent side panel on wide screens.
+- Adaptive home layout: compact stacked controls on phones and a two-pane library on tablets.
+- Compact wide-screen reader toolbar inspired by desktop PDF readers, with zoom, fit-width, rotation, navigation, and bookmarks close at hand.
+- Page rendering targets the actual available screen width instead of a fixed size.
 - Continuous and single-page reading modes.
 - Reader controls for zoom in, zoom out, fit width, and page rotation.
 - Offline text search for PDFs with extractable text, backed by PDFBox Android.
@@ -115,6 +118,13 @@ LitePDF intentionally uses its own name, icon, code, and Android-native interfac
 - Password-protected PDFs show an unsupported-document message.
 - Search works only when text can be extracted from the PDF; image scans need OCR.
 - No thumbnails or table of contents in version 1.
+
+## Version 0.2.0
+
+- Refined the interface into a neutral, compact reader workflow inspired by SumatraPDF without copying its branding or assets.
+- Added responsive phone/tablet home and reader layouts.
+- Fixed the root Gradle configuration and completed missing document-kind wiring from the previous Office-support commit.
+- Normalized malformed UTF-8 string resources.
 
 ## Roadmap
 
